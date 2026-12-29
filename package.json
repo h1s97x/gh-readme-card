@@ -1,6 +1,6 @@
 {
   "name": "gh-readme-card",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "Dynamically generated SVG stats cards for your GitHub profile README",
   "keywords": [
     "readme-cards",

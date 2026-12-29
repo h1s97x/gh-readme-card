@@ -76,19 +76,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: h1s97x/gh-readme-card@v1
+      - uses: h1s97x/gh-readme-card@v0.0.1
         with:
           card: user
           params: "username=${{ github.repository_owner }}&show_icons=true"
           path: profile/user.svg
 
-      - uses: h1s97x/gh-readme-card@v1
+      - uses: h1s97x/gh-readme-card@v0.0.1
         with:
           card: repo
           params: "username=${{ github.repository_owner }}&repo=your-repo"
           path: profile/repo.svg
 
-      - uses: h1s97x/gh-readme-card@v1
+      - uses: h1s97x/gh-readme-card@v0.0.1
         with:
           card: langs
           params: "username=${{ github.repository_owner }}&layout=compact"
@@ -144,7 +144,7 @@ Your activity summary: stars, commits, pull requests, issues, contributions,
 and a rank.
 
 ```yaml
-- uses: h1s97x/gh-readme-card@v1
+- uses: h1s97x/gh-readme-card@v0.0.1
   with:
     card: user
     params: "username=octocat&show_icons=true&theme=dark"
@@ -167,7 +167,7 @@ A single repository: description, primary language, stars and forks, plus
 badges for archived and template repositories.
 
 ```yaml
-- uses: h1s97x/gh-readme-card@v1
+- uses: h1s97x/gh-readme-card@v0.0.1
   with:
     card: repo
     params: "username=octocat&repo=hello-world&show_owner=true"
@@ -182,7 +182,7 @@ first, then the organization, so it works for either.
 A breakdown of the languages in your non-forked repositories.
 
 ```yaml
-- uses: h1s97x/gh-readme-card@v1
+- uses: h1s97x/gh-readme-card@v0.0.1
   with:
     card: langs
     params: "username=octocat&layout=donut&langs_count=8"
