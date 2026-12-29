@@ -9,8 +9,9 @@ your profile repository. A scheduled workflow keeps them fresh; your README
 embeds the files with a relative path, so nothing is fetched at render time and
 no service of ours is involved.
 
-- **No build step.** The action runs `src/cli.ts` directly, because Node
-  executes TypeScript on its own.
+- **No build step.** The action installs its three runtime dependencies with
+  `npm ci --omit=dev` and runs `src/cli.ts` directly, because Node executes
+  TypeScript on its own.
 - **No HTTP layer.** There is no server, no CDN and no cache to invalidate,
   because the output is a file in your repository.
 - **No API beyond GitHub's.**
@@ -75,19 +76,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: h1s97x/gh-readme-card@main
+      - uses: h1s97x/gh-readme-card@v1
         with:
           card: user
           params: "username=${{ github.repository_owner }}&show_icons=true"
           path: profile/user.svg
 
-      - uses: h1s97x/gh-readme-card@main
+      - uses: h1s97x/gh-readme-card@v1
         with:
           card: repo
           params: "username=${{ github.repository_owner }}&repo=your-repo"
           path: profile/repo.svg
 
-      - uses: h1s97x/gh-readme-card@main
+      - uses: h1s97x/gh-readme-card@v1
         with:
           card: langs
           params: "username=${{ github.repository_owner }}&layout=compact"
@@ -125,8 +126,10 @@ vertically by default, so use `align` to set them side by side:
 
 Two defaults are worth knowing:
 
-- With the default token the cards only see **public** data. For private
-  repositories, add a `PAT` secret and pass it as `token`.
+- With the default token the cards only see **public** data. For a higher
+  rate limit, add a `PAT` secret and pass it as `token`; the action forwards it
+  to the fetch layer as `PAT_1`. Note that the `repo` card currently refuses
+  private repositories.
 - The `github.token` GitHub provides is read-only, which is enough here: the
   action only reads from the API. Writing to the repository uses the workflow's
   own `permissions` block, not this token.
@@ -141,7 +144,7 @@ Your activity summary: stars, commits, pull requests, issues, contributions,
 and a rank.
 
 ```yaml
-- uses: h1s97x/gh-readme-card@main
+- uses: h1s97x/gh-readme-card@v1
   with:
     card: user
     params: "username=octocat&show_icons=true&theme=dark"
@@ -164,7 +167,7 @@ A single repository: description, primary language, stars and forks, plus
 badges for archived and template repositories.
 
 ```yaml
-- uses: h1s97x/gh-readme-card@main
+- uses: h1s97x/gh-readme-card@v1
   with:
     card: repo
     params: "username=octocat&repo=hello-world&show_owner=true"
@@ -179,7 +182,7 @@ first, then the organization, so it works for either.
 A breakdown of the languages in your non-forked repositories.
 
 ```yaml
-- uses: h1s97x/gh-readme-card@main
+- uses: h1s97x/gh-readme-card@v1
   with:
     card: langs
     params: "username=octocat&layout=donut&langs_count=8"
@@ -289,10 +292,11 @@ read correctly on both of GitHub's themes:
 
 ## Local development
 
-Requires Node 22 or newer. There is no build step, so the entry point runs
-directly:
+Requires Node 22.18 or newer (the action runs on Node 24). The action installs
+the runtime dependencies for you; locally, install them once first:
 
 ```bash
+npm ci
 PAT_1=ghp_yourtoken \
 GH_CARD_CARD=user \
 GH_CARD_PARAMS="username=octocat&show_icons=true" \
@@ -353,8 +357,9 @@ request exists, which is what keeps them straightforward to test.
 ### Rate limits
 
 A GitHub token allows 5,000 requests per hour and each card costs one. A
-personal token with `repo` scope also reads private repositories. Supply
-several as `PAT_1`, `PAT_2`, … and the fetcher rotates between them when one
+personal token with `repo` scope also reads private contributions. Supply
+several as `PAT_1`, `PAT_2`, … (or pass one through the action's `token`
+input, which becomes `PAT_1`) and the fetcher rotates between them when one
 is rate-limited.
 
 Stars are counted across the first 100 repositories only, because the account
