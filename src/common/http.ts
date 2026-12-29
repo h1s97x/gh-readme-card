@@ -38,6 +38,51 @@ export class RequestError extends Error {
 }
 
 /**
+ * Parse a JSON response body, turning HTML error pages or malformed payloads
+ * into a RequestError instead of a raw SyntaxError.
+ *
+ * Non-2xx responses keep their status so callers can still inspect them; a
+ * 2xx response with an invalid body is thrown without a response and is not
+ * mistaken for an API answer.
+ *
+ * @param response Fetch response to read.
+ * @returns The parsed object body.
+ * @throws {RequestError} When the body is not a JSON object.
+ */
+const readJsonResponse = async <T>(response: Response): Promise<T> => {
+  const text = await response.text();
+  const httpMessage = `GitHub API responded with HTTP ${response.status}${
+    response.statusText ? ` ${response.statusText}` : ""
+  }`;
+  const failureResponse = response.ok
+    ? undefined
+    : { status: response.status, data: { message: httpMessage } };
+
+  let body: unknown;
+  try {
+    body = text ? JSON.parse(text) : {};
+  } catch {
+    throw new RequestError(
+      response.ok
+        ? "GitHub API returned an invalid JSON response"
+        : httpMessage,
+      failureResponse,
+    );
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new RequestError(
+      response.ok
+        ? "GitHub API returned an unexpected JSON payload"
+        : httpMessage,
+      failureResponse,
+    );
+  }
+
+  return body as T;
+};
+
+/**
  * Send a GraphQL request to the GitHub API.
  *
  * Uses the global `fetch` rather than a client library, which is what lets the
@@ -63,8 +108,7 @@ const request = async <TResponse = unknown>(
     body: JSON.stringify(data),
   });
 
-  const text = await response.text();
-  const body = text ? (JSON.parse(text) as TResponse) : ({} as TResponse);
+  const body = await readJsonResponse<TResponse>(response);
 
   if (!response.ok) {
     throw new RequestError(
@@ -83,4 +127,4 @@ const request = async <TResponse = unknown>(
   };
 };
 
-export { GITHUB_GRAPHQL_ENDPOINT, USER_AGENT, request };
+export { GITHUB_GRAPHQL_ENDPOINT, USER_AGENT, readJsonResponse, request };

@@ -6,6 +6,8 @@ export interface MockReply {
   statusText?: string;
   /** Body to return, as JSON. */
   payload?: unknown;
+  /** Raw response text, for non-JSON bodies such as HTML error pages. */
+  rawText?: string;
   /** Reject instead of resolving, the way a transport failure would. */
   throws?: Error;
 }
@@ -121,9 +123,10 @@ class MockFetch {
           : route.responder;
 
       const reply: MockReply =
-        answer !== null &&
-        typeof answer === "object" &&
-        ("status" in answer || "payload" in answer || "throws" in answer)
+        (answer !== null && typeof answer === "object" && "status" in answer) ||
+        "payload" in answer ||
+        "rawText" in answer ||
+        "throws" in answer
           ? (answer as MockReply)
           : { status: 200, payload: answer };
 
@@ -138,7 +141,11 @@ class MockFetch {
         statusText: reply.statusText ?? "",
         json: async () => reply.payload,
         text: async () =>
-          reply.payload === undefined ? "" : JSON.stringify(reply.payload),
+          reply.rawText === undefined
+            ? reply.payload === undefined
+              ? ""
+              : JSON.stringify(reply.payload)
+            : reply.rawText,
       } as unknown as Response;
     },
   );

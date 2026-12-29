@@ -5,7 +5,12 @@ import { logger } from "../common/log.ts";
 import { getConfig } from "../common/config.ts";
 import { CustomError, MissingParamError } from "../common/error.ts";
 import { wrapTextMultiline } from "../common/fmt.ts";
-import { request, USER_AGENT } from "../common/http.ts";
+import {
+  RequestError,
+  readJsonResponse,
+  request,
+  USER_AGENT,
+} from "../common/http.ts";
 import type { StatsData } from "./types.ts";
 import type { GitHubResponse } from "../common/http.ts";
 
@@ -238,7 +243,7 @@ const fetchTotalCommits = async (
   token: string,
 ): Promise<GitHubResponse<{ total_count: number }>> => {
   const response = await fetch(
-    `https://api.github.com/search/commits?q=author:${variables.login}`,
+    `https://api.github.com/search/commits?q=author:${encodeURIComponent(variables.login)}`,
     {
       headers: {
         Accept: "application/vnd.github.cloak-preview",
@@ -248,7 +253,16 @@ const fetchTotalCommits = async (
     },
   );
 
-  const body = (await response.json()) as { total_count: number };
+  const body = await readJsonResponse<{
+    total_count: number;
+    message?: string;
+  }>(response);
+  if (!response.ok) {
+    throw new RequestError(body.message ?? response.statusText, {
+      status: response.status,
+      data: body,
+    });
+  }
   return {
     data: body,
     status: response.status,

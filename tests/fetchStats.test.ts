@@ -241,6 +241,18 @@ describe("Test fetchStats", () => {
     );
   });
 
+  it("should report a commit search failure when the API returns an HTML error page", async () => {
+    mock.onGet("https://api.github.com/search/commits?q=author:anuraghazra", {
+      status: 502,
+      statusText: "Bad Gateway",
+      rawText: "<html><body>502 Bad Gateway</body></html>",
+    });
+
+    await expect(fetchStats("anuraghazra", true)).rejects.toThrow(
+      "Could not fetch total commits.",
+    );
+  });
+
   it("should exclude stars of the `test-repo-1` repository", async () => {
     mock.onGet("https://api.github.com/search/commits?q=author:anuraghazra", {
       total_count: 1000,
