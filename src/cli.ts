@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import type {
   Layout,
@@ -196,7 +197,10 @@ const main = async (): Promise<void> => {
 };
 
 // Only run when invoked directly, so importing the module for a test is safe.
-if (import.meta.url === `file://${process.argv[1]}`) {
+// `pathToFileURL` keeps the comparison correct on Windows, where argv[1] is a
+// drive-letter path rather than a file:// URL.
+const entryPoint = process.argv[1];
+if (entryPoint && import.meta.url === pathToFileURL(entryPoint).href) {
   await main();
 }
 
