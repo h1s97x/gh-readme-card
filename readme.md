@@ -9,9 +9,10 @@ your profile repository. A scheduled workflow keeps them fresh; your README
 embeds the files with a relative path, so nothing is fetched at render time and
 no service of ours is involved.
 
-- **No build step.** The action installs its three runtime dependencies with
-  `npm ci --omit=dev` and runs `src/cli.ts` directly, because Node executes
-  TypeScript on its own.
+- **No compiled bundle.** The action installs its three runtime dependencies
+  with `npm ci --omit=dev` and runs `src/cli.ts` directly, because Node 22.18+
+  executes TypeScript on its own. The action step still needs Node and network
+  access to install those dependencies on first run.
 - **No HTTP layer.** There is no server, no CDN and no cache to invalidate,
   because the output is a file in your repository.
 - **No API beyond GitHub's.**
@@ -127,12 +128,18 @@ vertically by default, so use `align` to set them side by side:
 Two defaults are worth knowing:
 
 - With the default token the cards only see **public** data. For a higher
-  rate limit, add a `PAT` secret and pass it as `token`; the action forwards it
-  to the fetch layer as `PAT_1`. Note that the `repo` card currently refuses
-  private repositories.
+  rate limit or private contributions, add a `PAT` secret and pass it as
+  `token`; the action forwards it to the fetch layer as `PAT_1`. Note that the
+  `repo` card currently refuses private repositories even with a token. Rotate
+  the secret in the repository settings when needed; never commit a token to
+  the profile repository.
 - The `github.token` GitHub provides is read-only, which is enough here: the
   action only reads from the API. Writing to the repository uses the workflow's
   own `permissions` block, not this token.
+- Common failures: `Could not fetch user` means the username does not exist or
+  is an organization; rate-limit failures suggest adding more `PAT_n` tokens
+  or retrying later; invalid JSON/HTML responses from GitHub surface as a
+  request error instead of a blank card.
 
 ---
 
@@ -360,7 +367,12 @@ A GitHub token allows 5,000 requests per hour and each card costs one. A
 personal token with `repo` scope also reads private contributions. Supply
 several as `PAT_1`, `PAT_2`, … (or pass one through the action's `token`
 input, which becomes `PAT_1`) and the fetcher rotates between them when one
-is rate-limited.
+is rate-limited or rejected as invalid.
+
+With `include_all_commits=true`, totals come from GitHub's commit search API,
+which caps results at 1,000 matches; very active accounts can be undercounted.
+Rotate exposed tokens by updating the repository secret (or `PAT_n` value) and
+re-running the workflow; tokens are read from the environment only.
 
 Stars are counted across the first 100 repositories only, because the account
 listing is already sorted by stars and a user with more than 100 repositories
