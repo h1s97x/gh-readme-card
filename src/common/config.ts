@@ -25,15 +25,23 @@ const parseCsv = (value: string | undefined): string[] | undefined =>
   value ? value.split(",") : undefined;
 
 /**
- * Collect every `PAT_<n>` variable, so the fetcher can rotate between them.
+ * Collect every non-empty `PAT_<n>` variable, so the fetcher can rotate
+ * between them. Falls back to the action's `INPUT_TOKEN` when no `PAT_<n>`
+ * is supplied, so the `token` input works even outside the composite action.
  *
  * @param env Environment variables to inspect.
  * @returns The tokens, in the order the variables appear.
  */
 const parsePATsFromEnv = (env: Env): PersonalAccessToken[] => {
-  return Object.keys(env)
+  const pats = Object.keys(env)
     .filter((key) => /PAT_\d*$/.exec(key))
-    .map((name) => ({ name, value: env[name] ?? "" }));
+    .map((name) => ({ name, value: (env[name] ?? "").trim() }))
+    .filter((pat) => pat.value !== "");
+  const actionToken = (env["INPUT_TOKEN"] ?? "").trim();
+  if (pats.length === 0 && actionToken) {
+    pats.push({ name: "INPUT_TOKEN", value: actionToken });
+  }
+  return pats;
 };
 
 /**

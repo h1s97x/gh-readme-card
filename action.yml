@@ -20,10 +20,30 @@ inputs:
     required: true
   token:
     description:
-      "GitHub token for the API call. Defaults to the token GitHub provides."
+      "GitHub token for the API call, exposed to the action as PAT_1. Defaults
+      to the token GitHub provides."
     required: false
     default: ${{ github.token }}
 
 runs:
-  using: "node24"
-  main: "src/cli.ts"
+  using: "composite"
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: "24"
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev --ignore-scripts
+
+    - name: Render card
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        INPUT_CARD: ${{ inputs.card }}
+        INPUT_PARAMS: ${{ inputs.params }}
+        INPUT_PATH: ${{ inputs.path }}
+        PAT_1: ${{ inputs.token }}
+      run: node "${{ github.action_path }}/src/cli.ts"
