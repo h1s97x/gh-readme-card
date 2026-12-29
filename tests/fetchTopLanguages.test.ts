@@ -69,13 +69,15 @@ describe("FetchTopLanguages", () => {
         color: "#0f0",
         count: 2,
         name: "HTML",
-        size: 20.000000000000004,
+        size: 200,
+        weightedSize: 20.000000000000004,
       },
       javascript: {
         color: "#0ff",
         count: 2,
         name: "javascript",
-        size: 20.000000000000004,
+        size: 200,
+        weightedSize: 20.000000000000004,
       },
     });
   });
@@ -90,12 +92,14 @@ describe("FetchTopLanguages", () => {
         count: 1,
         name: "HTML",
         size: 100,
+        weightedSize: 100,
       },
       javascript: {
         color: "#0ff",
         count: 2,
         name: "javascript",
         size: 200,
+        weightedSize: 200,
       },
     });
   });
@@ -110,12 +114,14 @@ describe("FetchTopLanguages", () => {
         count: 2,
         name: "HTML",
         size: 200,
+        weightedSize: 200,
       },
       javascript: {
         color: "#0ff",
         count: 2,
         name: "javascript",
         size: 200,
+        weightedSize: 200,
       },
     });
   });
@@ -129,13 +135,67 @@ describe("FetchTopLanguages", () => {
         color: "#0f0",
         count: 2,
         name: "HTML",
-        size: 2,
+        size: 200,
+        weightedSize: 2,
       },
       javascript: {
         color: "#0ff",
         count: 2,
         name: "javascript",
-        size: 2,
+        size: 200,
+        weightedSize: 2,
+      },
+    });
+  });
+
+  it("counts a language once per repository and keeps raw size separate from the weighted score", async () => {
+    mock.onPost("https://api.github.com/graphql", {
+      data: {
+        user: {
+          repositories: {
+            nodes: [
+              {
+                name: "repo-a",
+                languages: {
+                  edges: [
+                    { size: 100, node: { color: "#f00", name: "HTML" } },
+                    { size: 50, node: { color: "#00f", name: "CSS" } },
+                  ],
+                },
+              },
+              {
+                name: "repo-b",
+                languages: {
+                  edges: [{ size: 100, node: { color: "#f00", name: "HTML" } }],
+                },
+              },
+              {
+                name: "repo-c",
+                languages: {
+                  edges: [{ size: 50, node: { color: "#00f", name: "CSS" } }],
+                },
+              },
+            ],
+          },
+        },
+      },
+    });
+
+    const repo = await fetchTopLanguages("anuraghazra", [], 1, 0);
+    expect(repo).toStrictEqual({
+      HTML: {
+        color: "#f00",
+        count: 2,
+        name: "HTML",
+        size: 200,
+        weightedSize: 200,
+      },
+      CSS: {
+        color: "#00f",
+        count: 2,
+        name: "CSS",
+        size: 100,
+        weightedSize: 100,
       },
     });
   });

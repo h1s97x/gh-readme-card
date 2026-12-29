@@ -35,7 +35,7 @@ const getLongestLang = (arr: Lang[]): Lang =>
   arr.reduce(
     (savedLang, lang) =>
       lang.name.length > savedLang.name.length ? lang : savedLang,
-    { name: "", size: 0, color: "", count: 0 },
+    { name: "", size: 0, color: "", count: 0, weightedSize: 0 },
   );
 
 /**
@@ -195,9 +195,10 @@ const trimTopLanguages = (
     });
   }
 
-  // filter out languages to be hidden
+  // filter out languages to be hidden. Rank by the weighted score when the
+  // fetcher supplied one; fixtures without it fall back to raw size.
   langs = langs
-    .sort((a, b) => b.size - a.size)
+    .sort((a, b) => (b.weightedSize ?? b.size) - (a.weightedSize ?? a.size))
     .filter((lang) => !langsToHide[lowercaseTrim(lang.name)])
     .slice(0, langsCount);
 

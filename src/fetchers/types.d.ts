@@ -42,10 +42,12 @@ export type StatsData = {
 export type Lang = {
   name: string;
   color: string;
-  /** Weighted size, used for ranking. */
+  /** Raw size in bytes, used for display and percentages. */
   size: number;
   /** How many repositories the language appears in. */
   count: number;
+  /** Weighted score, used only for ranking. */
+  weightedSize: number;
 };
 
 export type TopLangData = Record<string, Lang>;

@@ -32,6 +32,7 @@ interface LanguageTally {
   color: string | null;
   size: number;
   count: number;
+  weightedSize: number;
 }
 
 /**
@@ -129,49 +130,60 @@ const fetchTopLanguages = async (
   ]);
 
   // Tally every language across the repositories that are not excluded.
-  // `repoCount` is deliberately carried across the reduce rather than reset
-  // per repository: it counts how many repositories a language appears in.
+  // `size` stays in raw bytes for display; `count` is the number of distinct
+  // repositories the language appears in (each repository counts at most once
+  // per language); `weightedSize` is derived afterwards and used for ranking.
   const tallies: Record<string, LanguageTally> = {};
-  let repoCount = 0;
 
   for (const repo of repoNodes) {
     if (excluded.has(repo.name)) {
       continue;
     }
 
+    const seenInRepo = new Set<string>();
     for (const edge of repo.languages.edges) {
       const name = edge.node.name;
       const existing = tallies[name];
       if (existing) {
         existing.size += edge.size;
-        repoCount += 1;
-        tallies[name] = { ...existing, count: repoCount };
+        if (!seenInRepo.has(name)) {
+          existing.count += 1;
+          seenInRepo.add(name);
+        }
       } else {
         // A language must appear in at least one repository to be counted.
-        repoCount = 1;
         tallies[name] = {
           name,
           color: edge.node.color,
           size: edge.size,
-          count: repoCount,
+          count: 1,
+          weightedSize: 0,
         };
+        seenInRepo.add(name);
       }
     }
   }
 
   // comparison index: weighting bytes by size_weight and repo count by
-  // count_weight, so callers can rank by either or a blend of both.
+  // count_weight, so callers can rank by either or a blend of both. The raw
+  // byte size is left untouched for the renderer.
   for (const tally of Object.values(tallies)) {
-    tally.size =
+    tally.weightedSize =
       Math.pow(tally.size, size_weight) * Math.pow(tally.count, count_weight);
   }
 
   const topLangs: TopLangData = {};
   for (const name of Object.keys(tallies).sort(
-    (a, b) => tallies[b].size - tallies[a].size,
+    (a, b) => tallies[b].weightedSize - tallies[a].weightedSize,
   )) {
-    const { name: langName, color, size, count } = tallies[name];
-    topLangs[langName] = { name: langName, color: color ?? "", size, count };
+    const { name: langName, color, size, count, weightedSize } = tallies[name];
+    topLangs[langName] = {
+      name: langName,
+      color: color ?? "",
+      size,
+      count,
+      weightedSize,
+    };
   }
 
   return topLangs;
