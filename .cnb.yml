@@ -1,0 +1,31 @@
+# CI 治理模板：contrib-core/docs/ci-template.md
+# profile: node-npm（覆盖：lint 追加 format:check；无 build 脚本）
+# 说明：CNB 是唯一 CI；GitHub Actions 校验 workflow 已移除。
+.check: &check
+  docker:
+    image: node:22
+  lock:
+    cancel-in-progress: true
+  stages:
+    - name: lint
+      timeout: 30m
+      script: |
+        npm ci
+        npm run lint
+        npm run format:check
+    - name: typecheck
+      timeout: 30m
+      script: |
+        npm run typecheck
+    - name: test
+      timeout: 30m
+      script: |
+        npm run test
+
+main:
+  push:
+    - name: check
+      <<: *check
+  pull_request:
+    - name: check
+      <<: *check
